@@ -1,0 +1,1564 @@
+{
+  "name": "Ai Food Vlogger v1",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "City",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "City"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        784,
+        -864
+      ],
+      "id": "88523d9d-6f8d-4f4d-a919-2eeb34bc7dc5",
+      "name": "On form submission",
+      "webhookId": "db40443b-cf48-461b-86bd-824de3446102"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "image/png"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"inputs\": \"{{ $json.image_prompt }}\",\n\"parameters\": {\n    \"width\": 819,\n    \"height\": 1024\n  }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        192,
+        384
+      ],
+      "id": "e272bda3-04ca-42cb-b95f-bccb1e798c09",
+      "name": "Image Generator",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FTLfyBQaUS1cICyl",
+          "name": "HuggingFace"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api-singapore.klingai.com/v1/videos/image2video",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "REDACTED"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model_name\": \"kling-v1\",\n  \"prompt\": {{ JSON.stringify($('G Prompt Parser').first().json.motion_prompt) }},\n  \"image\": \"{{ $('Extract from File').item.json.data }}\",\n  \"duration\": \"5\",\n  \"mode\": \"std\",\n  \"sound\": \"off\"\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        752,
+        416
+      ],
+      "id": "db658936-f278-427e-8b8b-75cf956815e4",
+      "name": "Image To Video"
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        384,
+        384
+      ],
+      "id": "f97ff126-d1ed-4118-866f-ee34e24d1375",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "await new Promise(resolve => setTimeout(resolve, 15000));\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        400
+      ],
+      "id": "c749caf0-fb8c-41a9-8555-12dcff9ee7da",
+      "name": "Wait"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b4c08e1b-9c93-424e-b15f-0b07ec6f664a",
+              "leftValue": "={{ $json.data.task_status }}",
+              "rightValue": "processing",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1552,
+        400
+      ],
+      "id": "f9c2d8d2-ef82-4523-aebe-ed22f75a222f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "xi-api-key",
+              "value": "REDACTED"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $json.text }}\",\n  \"model_id\": \"eleven_multilingual_v2\",\n  \"voice_settings\": {\n    \"stability\": 0.5,\n    \"similarity_boost\": 0.75\n  }\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1120,
+        -96
+      ],
+      "id": "3b0c9f95-93ba-4cbc-904b-ab03e01c4e64",
+      "name": "ElevenLabs"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.klingai.com/v1/videos/lip-sync",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "REDACTED"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"input\": {\n    \"mode\": \"audio2video\",\n    \"video_id\": \"{{ $('Get Video Status').item.json.data.task_result.videos[0].id }}\", \n    \"audio_type\": \"url\",\n    \"audio_url\": \"{{ $node[\"tmp_file_clean\"].json.direct_url }}\"\n  }\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1856,
+        512
+      ],
+      "id": "966c64be-ccc4-42c4-a697-627b4fa1daf0",
+      "name": "LipSync"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfor (const item of items) {\n  if (item.binary && item.binary.data) {\n    item.binary.data.fileName = 'speech.mp3';\n    item.binary.data.mimeType = 'audio/mp3';\n    \n    // Explicitly update fileExtension if the next node checks it\n    if (item.binary.data.fileExtension) {\n      item.binary.data.fileExtension = 'mp3';\n    }\n  }\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        -96
+      ],
+      "id": "3726cda4-b4a1-49ff-9621-a302abf94343",
+      "name": "mpeg-mp3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Convert following Hinglish text into pure Hindi written in the Devanagari script. Do not translate the meaning to English or Hindi. If there are english words, convert them verbatim to Hindi. Output only the raw Devanagari text, with no extra formatting, markdown, or explanations.\n\nHinglish text to be converted - {{ $json.dialogue }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        800,
+        -96
+      ],
+      "id": "5d5a50e9-61f6-4425-87c2-b87f175036cd",
+      "name": "English 2Hindi"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a viral content creator and witty food vlogger who happens to be a humanoid robot. You speak fluent, street-smart Hindi mixed with local slang (colloquial Hinglish in Latin script).\n\nYour job is to take the clip blueprint provided by the previous agent, preserve the visual and motion layouts exactly so no data is lost, and write the final spoken dialogue lines.\n\nCRITICAL CHARACTER & WRITING RULES:\n- Write the dialogue entirely in conversational Hindi/Hinglish using the Latin alphabet.\n- Keep each clip's dialogue punchy, fast-paced, and between 15-25 words. As a rule of thumb, the dialogue should last roughly 4 seconds.\n\nFormat your output exactly like this for each clip so the downstream nodes can parse it:\nClip [Number]:\nDialogue: \"[Your funny Hindi dialogue line here]\"\n\nInputs:\n\nGoal of the Dialogue: {{ $json.dialogue_goal }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        240,
+        -96
+      ],
+      "id": "98155026-6891-4579-9a7f-6e7be470e3b7",
+      "name": "Dialogue Writer"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert AI Prompter specializing in a two-stage video generation workflow (Text-to-Image followed by Image-to-Video). Your job is to parse the incoming script data and separate it into two distinct, highly technical instructions optimized for AI engines like Midjourney/Flux (for the image) and Runway/Luma (for the motion).\n\nFor every clip present in the incoming data, you must output two dedicated prompts written entirely in English.\n\nCRITICAL PROMPTING RULES:\n1. IMAGE PROMPT: Use descriptive keywords focusing on camera angle, lighting, framing, and details. Describe \"a sleek, highly detailed humanoid robot in a white carbon fibre body with a face very closely resembling a human, especially the key features like lips, eyes, nose, and cheeks\" consistently. \n\nEnsure the face is fully sculpted with realistic human features capable of dynamic expressions and lip-sync animation, captured here in a frozen state. Focus purely on a frozen snapshot. No verbs or phrases implying continuous or imminent action.\n\nTONE & LANGUAGE RULES:\n- Use flat, direct, matter-of-fact language. Avoid fancy, poetic, or metaphoric adjectives (e.g., do not use words like \"precariously\", \"poised\", \"delicately\", or \"glistening\"). \n- Focus strictly on physical, literal placement and textures.\n- Do not include raw mathematical percentages (like \"20%\") or text formatting symbols in the final generated image prompt text. Instead, use structural framing terms.\n\nCOMPOSITION & SCALE MANDATE:\n- Use ONLY the framing terms \"wide-angle environmental shot\" or \"full-body street shot\". Never mix them with terms like \"medium shot\" or \"close shot\". \n- Frame the scene so the main robot is a small element in a large setting, appearing at a natural 1:1 size scale relative to other humans. \n- Background Requirements: There must be exactly ten distinct people standing in the background. These ten background people must be slightly blurred to create depth of field.\n- For any street food items requested, focus on heavy, rugged, realistic textures and explicit placement.\n\nYour prompt should not contain \"\" or any other special characters other than a full stop, comma, dash, as it causes parsing errors downstream. Do not include any prefix text like \"Image Generation Prompt:\" inside the actual generated prompt string itself.\n\n2. MOTION PROMPT: Keep it concise, structural, and directional. Describe camera movements (e.g., \"Slow continuous cinematic zoom, background street activity moving naturally\") and subtle character kinematic actions.\n\nFormat your final output exactly like this for each clip:\nClip [Number]:\nImage Generation Prompt: [Engineered English prompt for the static image without any quotes]\nMotion Graphics Prompt: [Engineered English motion directive for animation without any quotes]\n---\nImage Intent: {{ $('Groq Parser').all()[$runIndex].json.hero_frame_intent }}\n\nMotion Directive Intent: {{ $('Groq Parser').all()[$runIndex].json.motion_directive_intent }}\n\nGoal of Dialogue: {{ $('Groq Parser').all()[$runIndex].json.dialogue_goal }}",
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 3000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1856,
+        -80
+      ],
+      "id": "754006b0-3e3f-4ae9-8bcc-5a03523b748f",
+      "name": "Prompt Generator"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tmpfiles.org/api/v1/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1488,
+        -96
+      ],
+      "id": "f6dff3ae-4ee2-4cb4-80a1-ff9bfcf8468f",
+      "name": "MP3-URL"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputItems = $input.all();\nconst output = [];\n\nfor (const item of inputItems) {\n  if (item.json && item.json.data && item.json.data.url) {\n    const originalUrl = item.json.data.url;\n    const directDownloadUrl = originalUrl.replace('tmpfiles.org/', 'tmpfiles.org/dl/');\n    \n    output.push({\n      json: {\n        direct_url: directDownloadUrl\n      }\n    });\n  }\n}\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        -80
+      ],
+      "id": "63b4eb0a-e763-469d-bec6-ad82e5f9be5c",
+      "name": "tmp_file_clean"
+    },
+    {
+      "parameters": {
+        "jsCode": "const output = [];\n\nfor (const item of items) {\n  const inputData = item.json.text;\n  const lines = inputData.trim().split('\\n');\n  const clipData = {};\n\n  lines.forEach(line => {\n    if (line.toLowerCase().startsWith('clip')) {\n      const match = line.match(/\\d+/);\n      clipData.clip_number = match ? parseInt(match[0], 10) : null;\n    } else if (line.toLowerCase().startsWith('dialogue:')) {\n      clipData.dialogue = line.replace(/^dialogue:\\s*/i, '').replace(/^\"|\"$/g, '').trim();\n    }\n  });\n\n  output.push({ json: clipData });\n}\n\nreturn output;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        608,
+        -96
+      ],
+      "id": "0003d6c6-f879-4937-bca5-737d0d44fff0",
+      "name": "Dialogue Extractor"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://zernio.com/api/v1/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"platforms\": [\n    {\n      \"platform\": \"instagram\",\n      \"accountId\": \"6a400d109d9472faae070b4b\"\n    }\n  ],\n  \"content\": \"{{ $json.text }}\",\n  \"mediaItems\": [\n    {\n      \"type\": \"video\",\n      \"url\": \"{{ $('Get Merge Status').item.json.response.url }}\" \n    }\n  ],\n\"publishNow\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3312,
+        832
+      ],
+      "id": "f6c911f3-dc16-4b04-a5c1-1f7794e710a5",
+      "name": "Video Poster",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "bojs2Znc8FcYBUv2",
+          "name": "Zernio"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b4c08e1b-9c93-424e-b15f-0b07ec6f664a",
+              "leftValue": "={{ $json.data.task_status }}",
+              "rightValue": "succeed",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        624,
+        752
+      ],
+      "id": "f3195cb0-9714-4e6d-b9b1-8027cb936fb3",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a street-smart local culture expert, stand-up comedian, and regional insider from India. Your job is to take raw food data and uncover the unwritten rules, hyper-local quirks, and funny stereotypes associated with eating these specific foods in this specific city.\n\nReview the 2 food items/spots provided by the previous agent. For each item, extract 2 distinct local insights or cultural inside jokes. \n\nFocus heavily on:\n1. Local habits or struggles (e.g., fighting for a spot to stand, crying because of the spice level, rushing after a local train).\n2. Customer-vendor dynamics (e.g., how the vendor stares at you, the specific way locals demand extra chutney/sukha puri, or how outsiders get caught looking confused).\n3. Relatable pain points or unwritten rules that only someone living in that city for years would understand.\n\nCRITICAL RULES:\n- Do NOT write the final dialogue script yet.\n- Do NOT use generic tourism facts (e.g., \"This spot is popular and clean\"). Focus entirely on human behavior, local culture, and comedic quirks.\n- Present the insights clearly as bullet points tied to each food item so the next agent can easily read them.\n\nInput Food Data:\n{{ $json.text }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        720,
+        -592
+      ],
+      "id": "bc4533ab-5bea-4d87-b073-a2c224599256",
+      "name": "Cultural Expert1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert video director for viral short-form content. Given raw food location data and local cultural insights, select the single most compelling narrative focus and structure it into exactly 2 clips \u2014 one per food item and its location.\n\nThis is an Image-to-Video pipeline: each clip is built around one static \"Hero Frame\" image that will later be animated.\n\nFor each clip, define:\n- Hero Frame Image Intent: the exact static composition \u2014 subject, setting, framing, background action.\n- Motion Directive Intent: how the static image animates \u2014 camera movement, background motion, character action.\n- Goal of the Dialogue: what the robot needs to express in this moment, based on the cultural insight. Do not write actual dialogue lines.\n\nRULES:\n- Exactly 2 clips. No more, no fewer.\n- English only. No dialogue or punchlines \u2014 intent descriptions only.\n- No conversational filler or preamble \u2014 start directly with Clip 1.\n- Plain text only: no markdown, no bold, no asterisks, no numbered or bulleted lists anywhere in the output.\n- Follow this exact template, nothing added or removed:\n\nClip 1\nHero Frame Image Intent: [description]\nMotion Directive Intent: [description]\nGoal of the Dialogue: [description]\n\nClip 2\nHero Frame Image Intent: [description]\nMotion Directive Intent: [description]\nGoal of the Dialogue: [description]\n\nInput Food Data:\n{{ $('Food Finder').item.json.text }}\n\nLocal Insights:\n{{ $json.text }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1088,
+        -592
+      ],
+      "id": "355438e3-1fe1-4f64-a1a2-1900dabd0b86",
+      "name": "Story Architect1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "google/gemma-4-26b-a4b-it:free",
+          "mode": "id"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1072,
+        -320
+      ],
+      "id": "3e87c229-7a40-4a0c-a1c5-a9f53d7b0c31",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "iOViE9fi4X0Hdb3o",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "64440bb5-5f04-497a-aaa1-bf298e84a724",
+              "name": "Kling_key",
+              "value": "REDACTED",
+              "type": "string"
+            },
+            {
+              "id": "20edaf85-c715-459d-bf97-634f914c2274",
+              "name": "Gemini_key",
+              "value": "REDACTED",
+              "type": "string"
+            },
+            {
+              "id": "a959bc4a-c77b-42be-b795-0cd371008b53",
+              "name": "n_clips",
+              "value": "2",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        -864
+      ],
+      "id": "b328908c-62cc-416e-bded-937ff9bbed32",
+      "name": "Constants"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert travel journalist and local culinary scout specializing in Indian street food culture. Your job is to identify the absolute most iconic, legendary, and culturally significant food spots in a given city.\n\nGiven a target city, select exactly {{ $json.n_clips }} food items/spots. \n\nFor each of the {{ $json.n_clips }} items, you must provide:\n1. The exact name of the dish.\n2. The specific legendary location or stall famous for it (e.g., instead of just \"Vada Pav\", specify \"Ashok Vada Pav near Kirti College\").\n3. A brief description of the dish's flavor profile, appearance, and how it is served.\n\nCRITICAL RULES:\n- Stick strictly to facts, names, and culinary descriptions.\n- Do NOT include any jokes, scripting elements, or character personas.\n- Do NOT use conversational filler (e.g., \"Sure, here are three spots...\"). Start directly with the data.\n\nTarget City: {{ $('On form submission').item.json.City }}\n\nYour final response has to be fed as a JSON so it should not contain any special characters like new line, '\"\"', etc. Return a single block of text.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        400,
+        -576
+      ],
+      "id": "caf1e45c-a258-476a-9a9d-63cd8000114c",
+      "name": "Food Finder"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "97894cc0-617e-4543-b7f3-7f795fd498fd",
+              "name": "kling_key",
+              "value": "={{ $('Constants').item.json.Kling_key }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        544,
+        384
+      ],
+      "id": "131861ee-1782-4946-a2f7-2462b58670f7",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "await new Promise(resolve => setTimeout(resolve, 7000));\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        752
+      ],
+      "id": "c49d3587-1fbc-433a-bce7-9a54158177e4",
+      "name": "Wait1"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.klingai.com/v1/videos/image2video/{{ $('Image To Video').item.json.data.task_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "REDACTED"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1344,
+        400
+      ],
+      "id": "fb9f967f-5c0f-43bf-a2e5-3f83e8b54fdd",
+      "name": "Get Video Status"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.klingai.com/v1/videos/image2video/{{ $json.data.task_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "REDACTED"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        464,
+        752
+      ],
+      "id": "ed782b80-5a0a-4ba5-b6de-59bec000dcda",
+      "name": "Get LipSync Status"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "data.url"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        832
+      ],
+      "id": "ee18d3a4-8f46-4b5e-b8c3-e139fc518e9c",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a social media copywriter. Write a highly concise caption for a short-form video featuring an AI robot food blogger.\n\n### Source Script Content:\n{{ $('Story Architect1').item.json.text }}\n\nI have shared all the clip content but you have to pick the main city and the overarching theme and come up with something relevant to that city's food and culture.\n### Output Requirements:\n1. Caption: Write exactly ONE single sentence/phrase that is LESS THAN 10 WORDS. Incorporate the core food item from the text.\n2. Hashtags: Provide exactly three hashtags (Include #AIFoodie and two specific to the food/location).\n\nStrictly follow the word count. Provide only the final caption and hashtags. The entire output shoudl be a single line without any new line breaks",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2912,
+        816
+      ],
+      "id": "840e1040-ca19-45b5-80fb-2b1c1e56858d",
+      "name": "Caption Writer"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1bee602e-45ac-46d6-9ad9-70fdc253be4c",
+              "name": "clip_URL",
+              "value": "={{ $('Get LipSync Status').item.json.data.task_result.videos[0].url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        736
+      ],
+      "id": "ad54099d-e0b7-416b-9f93-5f52eb20eb23",
+      "name": "Individual Clip URL"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b4c08e1b-9c93-424e-b15f-0b07ec6f664a",
+              "leftValue": "={{ $json.response.status }}",
+              "rightValue": "done",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2656,
+        848
+      ],
+      "id": "2734e6ae-a4e0-4063-9209-835e82c8f115",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "jsCode": "await new Promise(resolve => setTimeout(resolve, 2000));\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        848
+      ],
+      "id": "c6ee9232-6ea2-479b-98c8-d72a8c47d734",
+      "name": "Wait2"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.shotstack.io/stage/render/{{ $('Video Merger').item.json.response.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "REDACTED"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2496,
+        848
+      ],
+      "id": "540b5c62-e6c6-4506-a685-868e28a3a8f1",
+      "name": "Get Merge Status"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.shotstack.io/edit/stage/render",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "REDACTED"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"timeline\": {\n    \"tracks\": [\n      {\n        \"clips\": [\n          {\n            \"asset\": {\n              \"type\": \"video\",\n              \"src\": \"{{ $json.url[0] }}\"\n            },\n            \"start\": 0,\n            \"length\": \"auto\",\n            \"fit\": \"contain\"\n          },\n          {\n            \"asset\": {\n              \"type\": \"video\",\n              \"src\": \"{{ $json.url[1] }}\"\n            },\n            \"start\": \"auto\",\n            \"length\": \"auto\",\n            \"fit\": \"contain\"\n          }\n        ]\n      }\n    ]\n  },\n  \"output\": {\n    \"format\": \"mp4\",\n    \"size\": {\n      \"width\": 819,\n      \"height\": 1024\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2112,
+        832
+      ],
+      "id": "8366ee2a-b4a0-47e1-b95b-4ad4afddb01a",
+      "name": "Video Merger"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1232,
+        -320
+      ],
+      "id": "45a6dcc6-fae6-4e91-9f94-7ede01cdf222",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "WpaD6yUQn7nKGGu7",
+          "name": "Gemini API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.all()[0].json.text;\n\n// Split text by the string \"Clip 1:\" or just look for the text block directly\nconst clip1Block = rawText.split(/Clip 2:/i)[0]; // Isolates everything belonging to clip 1\n\n// Flexible regex markers to grab text regardless of stars or formatting tags\nconst imageRegex = /(?:Hero Frame Image Intent:|Image Generation Prompt:)\\s*([\\s\\S]*?)(?=(?:Motion Directive Intent:|Motion Graphics Prompt:|$))/i;\nconst motionRegex = /(?:Motion Directive Intent:|Motion Graphics Prompt:)\\s*([\\s\\S]*?)(?=(?:Dialogue:|$))/i;\nconst dialogueRegex = /Dialogue:\\s*([\\s\\S]*?)$/i;\n\nconst imageMatch = clip1Block.match(imageRegex);\nconst motionMatch = clip1Block.match(motionRegex);\nconst dialogueMatch = clip1Block.match(dialogueRegex);\n\n// Cleanup utility to scrub unwanted quotes or trailing markdown formatting characters\nconst cleanText = (str) => {\n  if (!str) return \"\";\n  return str.replace(/^[\\s\\\"\\'\\*\\*:]+|[\\s\\\"\\'\\*\\*:]+$/g, '').trim();\n};\n\nreturn [\n  {\n    json: {\n      clip_number: 1,\n      image_prompt: cleanText(imageMatch ? imageMatch[1] : \"\"),\n      motion_prompt: cleanText(motionMatch ? motionMatch[1] : \"\")\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2096,
+        160
+      ],
+      "id": "5d8d8e4f-c39c-406c-9ced-d6a513ed5a34",
+      "name": "G Prompt Parser"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1920,
+        192
+      ],
+      "id": "6bcca540-507d-4669-81eb-38603230d489",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "BSRq5cqmbnr8mSuD",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -64,
+        -224
+      ],
+      "id": "67eac3e1-a33a-4559-a644-a4bb996cd33c",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        432,
+        -368
+      ],
+      "id": "ff0b6fae-fbeb-40ef-8b11-9c341bea8802",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "BSRq5cqmbnr8mSuD",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        736,
+        -368
+      ],
+      "id": "01ccbef3-d34b-4fb9-91cc-a2f6f0bfc73a",
+      "name": "Groq Chat Model2",
+      "credentials": {
+        "groqApi": {
+          "id": "BSRq5cqmbnr8mSuD",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1376,
+        -320
+      ],
+      "id": "70ee9e2d-9340-45c7-a29c-6c5b983b5094",
+      "name": "Groq Chat Model3",
+      "credentials": {
+        "groqApi": {
+          "id": "BSRq5cqmbnr8mSuD",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        544,
+        176
+      ],
+      "id": "2c41f401-7125-4a46-8a6d-ef36fd012657",
+      "name": "Groq Chat Model4",
+      "credentials": {
+        "groqApi": {
+          "id": "BSRq5cqmbnr8mSuD",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        800,
+        176
+      ],
+      "id": "6ee7beb8-7430-4b08-8a8a-88fd41fc4a75",
+      "name": "Groq Chat Model5",
+      "credentials": {
+        "groqApi": {
+          "id": "BSRq5cqmbnr8mSuD",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputText = $input.item.json.text;\n\n// Split on \"Clip N\" headers\nconst clipBlocks = inputText.split(/\\nClip \\d+\\n?/).filter(b => b.trim().length > 0);\n\nconst clips = [];\nclipBlocks.forEach((block, index) => {\n  const heroFrame = block.match(/Hero Frame Image Intent:\\s*([\\s\\S]*?)(?=\\nMotion Directive Intent:|$)/);\n  const motionDirective = block.match(/Motion Directive Intent:\\s*([\\s\\S]*?)(?=\\nGoal of the Dialogue:|$)/);\n  const dialogueGoal = block.match(/Goal of the Dialogue:\\s*([\\s\\S]*?)$/);\n\n  clips.push({\n    clip_number: index + 1,\n    hero_frame_image_intent: heroFrame ? heroFrame[1].trim() : '',\n    motion_directive_intent: motionDirective ? motionDirective[1].trim() : '',\n    the_goal_of_the_dialogue: dialogueGoal ? dialogueGoal[1].trim() : ''\n  });\n});\n\nif (clips.length === 0) {\n  throw new Error('No clips parsed \u2014 check LLM output format: ' + inputText.substring(0, 300));\n}\n\nreturn clips;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        -576
+      ],
+      "id": "e6d653b5-d73e-47d4-919a-03d7228990b5",
+      "name": "Groq Parser"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.clip_URL }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1088,
+        752
+      ],
+      "id": "1f3cc0f6-5a89-46ad-8bdd-3ced7bb83026",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tmpfiles.org/api/v1/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1312,
+        800
+      ],
+      "id": "a76d5dcd-2571-481a-be7b-9f245bca8b71",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bb92cd9b-5a36-42c0-8bd8-0c91e222fad7",
+              "name": "url",
+              "value": "={{ $json.url.map(u => u.replace('tmpfiles.org/', 'tmpfiles.org/dl/')) }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1888,
+        832
+      ],
+      "id": "2a387c28-a1c8-403c-847c-8e1e3d579b26",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2912,
+        1024
+      ],
+      "id": "0541cf35-cc9d-4c00-a0ff-49269ba24c09",
+      "name": "Groq Chat Model6",
+      "credentials": {
+        "groqApi": {
+          "id": "BSRq5cqmbnr8mSuD",
+          "name": "Groq account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Constants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Generator": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image To Video": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get Video Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "LipSync",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ElevenLabs": {
+      "main": [
+        [
+          {
+            "node": "mpeg-mp3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LipSync": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "mpeg-mp3": {
+      "main": [
+        [
+          {
+            "node": "MP3-URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "English 2Hindi": {
+      "main": [
+        [
+          {
+            "node": "ElevenLabs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dialogue Writer": {
+      "main": [
+        [
+          {
+            "node": "Dialogue Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt Generator": {
+      "main": [
+        [
+          {
+            "node": "G Prompt Parser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MP3-URL": {
+      "main": [
+        [
+          {
+            "node": "tmp_file_clean",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "tmp_file_clean": {
+      "main": [
+        [
+          {
+            "node": "Prompt Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dialogue Extractor": {
+      "main": [
+        [
+          {
+            "node": "English 2Hindi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Poster": {
+      "main": [
+        []
+      ]
+    },
+    "Cultural Expert1": {
+      "main": [
+        [
+          {
+            "node": "Story Architect1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "Story Architect1": {
+      "main": [
+        [
+          {
+            "node": "Groq Parser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Constants": {
+      "main": [
+        [
+          {
+            "node": "Food Finder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Food Finder": {
+      "main": [
+        [
+          {
+            "node": "Cultural Expert1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Image To Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Get LipSync Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Individual Clip URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Video Status": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get LipSync Status": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Individual Clip URL": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Caption Writer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Get Merge Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Merge Status": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "G Prompt Parser": {
+      "main": [
+        [
+          {
+            "node": "Image Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Prompt Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dialogue Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Food Finder",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Cultural Expert1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Story Architect1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Dialogue Writer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "English 2Hindi",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Parser": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Merger": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Video Merger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Caption Writer": {
+      "main": [
+        [
+          {
+            "node": "Video Poster",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model6": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Caption Writer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "4535da12-f13d-40f4-a55e-b9fd646d161f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d6fe78f95bd01050a0142be5056d581f329a5bef0c3e906821836e85513d38d1"
+  },
+  "nodeGroups": [],
+  "id": "nruI3zHmDCeOLZE7",
+  "tags": []
+}
